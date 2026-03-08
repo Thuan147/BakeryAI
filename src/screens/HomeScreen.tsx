@@ -1,109 +1,149 @@
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, Image,
-  TouchableOpacity, TextInput, Dimensions, Modal, Alert,
+  TouchableOpacity, TextInput, FlatList, Dimensions, Alert, Modal, Linking
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+// --- IMPORT DỮ LIỆU & STORE ---
+import { getBestSellers } from '../constants/products';
+import { ProductCard } from '../components/ProductCard';
+import { useCartStore } from '../store/useCartStore';
+
 const { width } = Dimensions.get('window');
 
-export default function HomeScreen({ navigation }: any) {
-  const [showNoti, setShowNoti] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<any>(null);
-  const [modalVisible, setModalVisible] = useState(false);
-  const [selectedSize, setSelectedSize] = useState('12cm');
+const BANNERS = [
+  { id: '1', title: 'Bento Vẽ Tay', sub: 'Thiết kế theo yêu cầu', color: '#E3F2FD', img: 'https://cdn-icons-png.flaticon.com/512/3014/3014534.png' },
+  { id: '2', title: 'Bông Lan Phô Mai', sub: 'Vị béo ngậy khó cưỡng', color: '#F0F7FF', img: 'https://cdn-icons-png.flaticon.com/512/2674/2674067.png' },
+  { id: '3', title: 'Combo Sinh Nhật', sub: 'Tiết kiệm đến 15%', color: '#FFF9C4', img: 'https://cdn-icons-png.flaticon.com/512/3168/3168661.png' },
+];
 
+export default function HomeScreen({ navigation }: any) {
+  const [modalVisible, setModalVisible] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<any>(null);
+  const [quantity, setQuantity] = useState(1);
+  const [selectedSize, setSelectedSize] = useState('12cm');
   const SIZES = ['12cm', '14cm', '16cm', '18cm', '20cm'];
 
-  const bestSaleItems = [
-    { id: 'b1', name: 'Bông lan Trứng muối', price: '120.000đ', image: require('../assets/images/bong_lan_trungmuoi.png'), desc: 'Bánh bông lan trứng muối với sốt bơ chảy đặc biệt, chà bông gà cay và trứng muối loại 1.' },
-    { id: 'k1', name: 'Bánh Chân Dung Chibi', price: '150.000đ', image: require('../assets/images/banh_kem_chi_bi.png'), desc: 'Mẫu bánh sinh nhật vẽ hình chibi theo yêu cầu, nướng mới mỗi ngày.' },
-    { id: 't1', name: 'Tiramisu Cacao', price: '90.000đ', image: require('../assets/images/tira_cacao.png'), desc: 'Lớp phô mai Mascarpone mềm mịn hòa quyện cốt bánh thấm đẫm cà phê.' },
-  ];
+  const cart = useCartStore((state: any) => state.cart);
+  const addItem = useCartStore((state: any) => state.addItem);
+  const totalItems = cart.reduce((s: number, i: any) => s + i.quantity, 0);
 
   const openDetail = (product: any) => {
     setSelectedProduct(product);
+    setQuantity(1);
     setSelectedSize('12cm');
     setModalVisible(true);
   };
 
+  const handleAddToCart = () => {
+    if (selectedProduct) {
+      addItem({
+        ...selectedProduct,
+        quantity: quantity,
+        size: selectedSize,
+        cartId: `${selectedProduct.id}-${selectedSize}`
+      });
+      Alert.alert('Thành công ✨', `Đã thêm ${selectedProduct.name} vào giỏ!`);
+      setModalVisible(false);
+    }
+  };
+
+  const handleZalo = () => {
+    Linking.openURL('https://zalo.me/0901234567').catch(() => Alert.alert('Lỗi', 'Không thể mở Zalo.'));
+  };
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      {/* HEADER */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.brandName}>Sweetie Bakery</Text>
-          <Text style={styles.slogan}>Gói trọn yêu thương trong từng lớp bánh</Text>
+          <Text style={styles.brand}>Sweetie Bakery</Text>
+          <Text style={styles.slogan}>Bánh tươi vẽ tay mỗi ngày 🧁</Text>
         </View>
-        <TouchableOpacity onPress={() => setShowNoti(true)}>
-          <Image source={{ uri: 'https://cdn-icons-png.flaticon.com/512/1827/1827347.png' }} style={styles.notiIcon} />
-          <View style={styles.redDot} />
+        <TouchableOpacity style={styles.cartIcon} onPress={() => navigation.navigate('Cart')}>
+          <Text style={{fontSize: 22}}>🛒</Text>
+          {totalItems > 0 && (
+            <View style={styles.badge}><Text style={styles.badgeText}>{totalItems}</Text></View>
+          )}
         </TouchableOpacity>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* SEARCH BOX */}
-        <View style={styles.searchBox}>
-          <Image source={{ uri: 'https://cdn-icons-png.flaticon.com/512/622/622669.png' }} style={styles.searchIcon} />
-          <TextInput placeholder="Tìm bánh ngon ngay..." style={styles.searchInput} />
-        </View>
-
-        {/* SALE BANNER */}
-        <View style={styles.saleBanner}>
-          <View>
-            <Text style={styles.saleTitle}>GIẢM 30%</Text>
-            <Text style={styles.saleSub}>Đơn hàng đầu tiên</Text>
-            <View style={styles.saleCode}><Text style={{ fontWeight: 'bold' }}>SWBAKER30</Text></View>
+        <View style={styles.searchSection}>
+          <View style={styles.searchBar}>
+            <Text style={{marginRight: 10}}>🔍</Text>
+            <TextInput placeholder="Tìm bánh bento, bông lan..." style={{flex: 1}} />
           </View>
-          <Image source={require('../assets/images/banh_kem_matcha.png')} style={styles.saleImg} />
         </View>
 
-        {/* BEST SALE - ĐỒNG BỘ STYLE VỚI MENU */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>🔥 Best Saler</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Menu')}>
-            <Text style={styles.seeAll}>Xem tất cả ></Text>
-          </TouchableOpacity>
-        </View>
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingLeft: 20 }}>
-          {bestSaleItems.map(item => (
-            <TouchableOpacity key={item.id} style={styles.card} activeOpacity={0.8} onPress={() => openDetail(item)}>
-              <Image source={item.image} style={styles.image} />
-              <View style={styles.cardInfo}>
-                <Text numberOfLines={1} style={styles.name}>{item.name}</Text>
-                {/* DÒNG ĐÁNH GIÁ & LƯỢT BÁN ĐỒNG BỘ */}
-                <Text style={styles.ratingText}>⭐ 5.0 | Đã bán 100+</Text>
-                <Text style={styles.price}>{item.price}</Text>
+        <FlatList
+          data={BANNERS}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <View style={[styles.bannerCard, { backgroundColor: item.color }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.bannerTitle}>{item.title}</Text>
+                <Text style={styles.bannerSub}>{item.sub}</Text>
+                <TouchableOpacity style={styles.bannerBtn} onPress={() => navigation.navigate('Menu')}>
+                  <Text style={styles.bannerBtnText}>Khám phá</Text>
+                </TouchableOpacity>
               </View>
+              <Image source={{ uri: item.img }} style={styles.bannerImg} />
+            </View>
+          )}
+        />
+
+        <View style={styles.categoryGrid}>
+          {['Bento', 'Bông lan', 'Bánh kem', 'Tiramisu'].map((name, index) => (
+            <TouchableOpacity key={index} style={styles.catItem} onPress={() => navigation.navigate('Menu')}>
+              <View style={styles.catIconBox}><Text style={{fontSize: 24}}>🍰</Text></View>
+              <Text style={styles.catName}>{name}</Text>
             </TouchableOpacity>
+          ))}
+        </View>
+
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>🔥 Bán chạy nhất</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('Menu')}><Text style={styles.seeAll}>Tất cả ></Text></TouchableOpacity>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingLeft: 20 }}>
+          {getBestSellers().map(item => (
+            <ProductCard key={item.id} item={item} onPress={(p:any) => openDetail(p)} />
           ))}
         </ScrollView>
 
-        {/* KHUNG CAM KẾT */}
-        <View style={styles.trustSection}>
-          <View style={styles.trustItem}>
-             <View style={styles.trustIconBox}><Text style={{fontSize: 20}}>✅</Text></View>
-             <Text style={styles.trustTitle}>Bánh Tươi</Text>
-          </View>
-          <View style={styles.trustItem}>
-             <View style={styles.trustIconBox}><Text style={{fontSize: 20}}>🚚</Text></View>
-             <Text style={styles.trustTitle}>Giao Nhanh</Text>
-          </View>
-          <View style={styles.trustItem}>
-             <View style={styles.trustIconBox}><Text style={{fontSize: 20}}>🛡️</Text></View>
-             <Text style={styles.trustTitle}>Uy Tín</Text>
+        <View style={styles.contactSection}>
+          <Text style={styles.sectionTitle}>Thông tin cửa hàng</Text>
+          <View style={styles.contactCard}>
+            <View style={styles.contactRow}>
+              <Text style={styles.contactIcon}>📍</Text>
+              <Text style={styles.contactText}>123 Đường Bánh Ngọt, Quận 1, TP.HCM</Text>
+            </View>
+            <View style={styles.contactRow}>
+              <Text style={styles.contactIcon}>📞</Text>
+              <Text style={styles.contactText}>Hotline: 090 123 4567</Text>
+            </View>
+            <View style={styles.socialButtons}>
+              <TouchableOpacity style={styles.socialBtn} onPress={() => Alert.alert('Gọi', '0901234567')}>
+                <Text style={styles.socialBtnText}>GỌI ĐIỆN</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.socialBtn, {backgroundColor: '#00BFA5'}]} onPress={handleZalo}>
+                <Text style={styles.socialBtnText}>ZALO CHAT</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
-
         <View style={{ height: 100 }} />
       </ScrollView>
 
-      {/* MODAL CHI TIẾT SẢN PHẨM */}
+      {/* MODAL CHI TIẾT ĐÃ SỬA LỖI */}
       <Modal animationType="slide" visible={modalVisible} onRequestClose={() => setModalVisible(false)}>
         <SafeAreaView style={{ flex: 1, backgroundColor: '#FFF' }}>
           <View style={styles.modalHeader}>
-            <TouchableOpacity style={styles.backCircle} onPress={() => setModalVisible(false)}>
+            <TouchableOpacity onPress={() => setModalVisible(false)} style={styles.backCircle}>
               <Text style={styles.backArrow}>‹</Text>
             </TouchableOpacity>
             <Text style={styles.modalTitle}>Chi tiết sản phẩm</Text>
@@ -112,23 +152,22 @@ export default function HomeScreen({ navigation }: any) {
 
           <ScrollView showsVerticalScrollIndicator={false}>
             {selectedProduct && (
-              <View style={styles.modalBody}>
-                <Image source={selectedProduct.image} style={styles.bigImg} resizeMode="cover" />
+              <View>
+                <Image source={selectedProduct.image} style={styles.bigImg} />
                 <View style={{ padding: 16 }}>
-                  <Text style={styles.detailName}>{selectedProduct.name}</Text>
-
-                  {/* THÔNG TIN PHỤ TRONG MODAL */}
-                  <Text style={styles.modalRating}>⭐ 5.0 (150 đánh giá) | Đã bán 100+</Text>
-
+                  <Text style={styles.detailTitle}>{selectedProduct.name}</Text>
                   <Text style={styles.detailPrice}>{selectedProduct.price}</Text>
                   <View style={styles.divider} />
 
-                  <Text style={styles.label}>Kích cỡ bánh:</Text>
+                  <Text style={styles.label}>Mô tả bánh:</Text>
+                  <Text style={styles.descriptionText}>{selectedProduct.desc}</Text>
+
+                  <Text style={styles.label}>Chọn kích cỡ:</Text>
                   <View style={styles.sizeWrap}>
                     {SIZES.map(size => (
                       <TouchableOpacity
                         key={size}
-                        style={[styles.sizeBox, selectedSize === size && styles.activeSize]}
+                        style={[styles.sizeBox, selectedSize === size && styles.activeSizeBox]}
                         onPress={() => setSelectedSize(size)}
                       >
                         <Text style={[styles.sizeText, selectedSize === size && styles.activeSizeText]}>{size}</Text>
@@ -136,19 +175,24 @@ export default function HomeScreen({ navigation }: any) {
                     ))}
                   </View>
 
-                  <Text style={styles.label}>Mô tả bánh:</Text>
-                  <Text style={styles.descText}>{selectedProduct.desc}</Text>
+                  <Text style={styles.label}>Số lượng:</Text>
+                  <View style={styles.qtyRow}>
+                    <TouchableOpacity style={styles.qtyBtn} onPress={() => setQuantity(Math.max(1, quantity - 1))}><Text style={styles.qtyBtnText}>-</Text></TouchableOpacity>
+                    <Text style={styles.qtyValue}>{quantity}</Text>
+                    <TouchableOpacity style={styles.qtyBtn} onPress={() => setQuantity(quantity + 1)}><Text style={styles.qtyBtnText}>+</Text></TouchableOpacity>
+                  </View>
 
                   <View style={styles.actionRow}>
-                    <TouchableOpacity style={styles.cartBtn} onPress={() => Alert.alert('🛒', 'Đã thêm vào giỏ!')}>
-                      <Text style={styles.btnText}>GIỎ HÀNG</Text>
+                    <TouchableOpacity style={styles.cartBtn} onPress={handleAddToCart}>
+                      <Text style={styles.cartBtnText}>THÊM GIỎ</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity style={styles.buyBtn}>
-                      <Text style={styles.btnText}>MUA NGAY</Text>
+                    <TouchableOpacity style={styles.buyBtn} onPress={() => {setModalVisible(false); navigation.navigate('Cart')}}>
+                      <Text style={styles.buyBtnText}>MUA NGAY</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={styles.zaloBtn} onPress={handleZalo}>
+                      <Text style={styles.zaloBtnText}>ZALO</Text>
                     </TouchableOpacity>
                   </View>
-                  <TouchableOpacity style={styles.zaloBtn}><Text style={styles.btnText}>LIÊN HỆ QUA ZALO</Text></TouchableOpacity>
-                  <View style={{ height: 120 }} />
                 </View>
               </View>
             )}
@@ -160,57 +204,62 @@ export default function HomeScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8F9FA' },
-  header: { padding: 20, flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#FFF', borderBottomWidth: 1, borderBottomColor: '#EEE' },
-  brandName: { fontSize: 24, fontWeight: 'bold', color: '#1E88E5' },
-  slogan: { fontSize: 12, color: '#666', fontStyle: 'italic' },
-  notiIcon: { width: 26, height: 26, tintColor: '#1E88E5' },
-  redDot: { width: 10, height: 10, backgroundColor: '#FF424E', borderRadius: 5, position: 'absolute', right: 0, top: 0, borderWidth: 2, borderColor: '#FFF' },
-  searchBox: { flexDirection: 'row', margin: 20, backgroundColor: '#F1F3F5', borderRadius: 10, padding: 12, alignItems: 'center' },
-  searchIcon: { width: 18, height: 18, marginRight: 10, tintColor: '#999' },
-  searchInput: { flex: 1 },
-  saleBanner: { margin: 20, padding: 20, backgroundColor: '#1E88E5', borderRadius: 15, flexDirection: 'row', justifyContent: 'space-between', elevation: 3 },
-  saleTitle: { color: '#FFF', fontSize: 22, fontWeight: 'bold' },
-  saleSub: { color: '#E3F2FD' },
-  saleCode: { backgroundColor: '#FFD600', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6 },
-  saleImg: { width: 100, height: 100, borderRadius: 10 },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 20, marginBottom: 15 },
-  sectionTitle: { fontSize: 18, fontWeight: 'bold' },
-  seeAll: { color: '#1E88E5', fontSize: 12 },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  header: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 15, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  brand: { fontSize: 26, fontWeight: 'bold', color: '#1E88E5' },
+  slogan: { fontSize: 12, color: '#90A4AE', marginTop: 2 },
+  cartIcon: { width: 48, height: 48, backgroundColor: '#F0F7FF', borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: -2, right: -2, backgroundColor: '#FF424E', borderRadius: 10, width: 20, height: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFF' },
+  badgeText: { color: 'white', fontSize: 10, fontWeight: 'bold' },
+  searchSection: { paddingHorizontal: 20, marginVertical: 10 },
+  searchBar: { flexDirection: 'row', backgroundColor: '#F5F7FA', borderRadius: 15, padding: 12, alignItems: 'center', borderWidth: 1, borderColor: '#ECEFF1' },
+  bannerCard: { width: width - 40, marginHorizontal: 20, padding: 20, borderRadius: 25, flexDirection: 'row', alignItems: 'center', marginTop: 15, elevation: 4 },
+  bannerTitle: { fontSize: 20, fontWeight: 'bold', color: '#37474F' },
+  bannerSub: { fontSize: 13, color: '#546E7A', marginTop: 5 },
+  bannerBtn: { backgroundColor: '#1E88E5', paddingVertical: 8, paddingHorizontal: 15, borderRadius: 10, marginTop: 15, alignSelf: 'flex-start' },
+  bannerBtnText: { color: '#FFF', fontWeight: 'bold', fontSize: 12 },
+  bannerImg: { width: 100, height: 100, resizeMode: 'contain' },
+  categoryGrid: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 25, marginVertical: 25 },
+  catItem: { alignItems: 'center' },
+  catIconBox: { width: 60, height: 60, backgroundColor: '#F0F7FF', borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 8, borderWidth: 1, borderColor: '#E3F2FD' },
+  catName: { fontSize: 13, fontWeight: '600', color: '#455A64' },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, marginTop: 10, marginBottom: 15, alignItems: 'center' },
+  sectionTitle: { fontSize: 18, fontWeight: 'bold', color: '#263238' },
+  seeAll: { color: '#1E88E5', fontWeight: 'bold', fontSize: 13 },
+  contactSection: { padding: 20, marginTop: 20 },
+  contactCard: { backgroundColor: '#F0F7FF', padding: 20, borderRadius: 20, borderWidth: 1, borderColor: '#E3F2FD' },
+  contactRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
+  contactIcon: { fontSize: 18, marginRight: 10 },
+  contactText: { fontSize: 14, color: '#455A64', flex: 1 },
+  socialButtons: { flexDirection: 'row', marginTop: 10, gap: 10 },
+  socialBtn: { flex: 1, backgroundColor: '#1E88E5', paddingVertical: 12, borderRadius: 12, alignItems: 'center' },
+  socialBtnText: { color: '#FFF', fontWeight: 'bold', fontSize: 13 },
 
-  // CARD CĂN GIỮA TOÀN BỘ
-  card: { width: 155, marginLeft: 20, backgroundColor: '#FFF', borderRadius: 12, padding: 10, borderWidth: 1, borderColor: '#1E88E5', alignItems: 'center' },
-  image: { width: '100%', height: 125, borderRadius: 10 },
-  cardInfo: { width: '100%', alignItems: 'center', marginTop: 10 },
-  name: { fontWeight: 'bold', fontSize: 13, color: '#333', textAlign: 'center' },
-  ratingText: { fontSize: 10, color: '#888', marginVertical: 4, textAlign: 'center' },
-  price: { color: '#1E88E5', fontWeight: 'bold', fontSize: 15, textAlign: 'center' },
-
-  trustSection: { flexDirection: 'row', marginHorizontal: 20, marginTop: 30, padding: 15, backgroundColor: '#FFF', borderRadius: 15, elevation: 3 },
-  trustItem: { alignItems: 'center', flex: 1 },
-  trustIconBox: { width: 45, height: 45, backgroundColor: '#E3F2FD', borderRadius: 22.5, justifyContent: 'center', alignItems: 'center', marginBottom: 8 },
-  trustTitle: { fontSize: 12, fontWeight: 'bold', color: '#333' },
-
-  modalHeader: { height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 15, borderBottomWidth: 1, borderBottomColor: '#F0F0F0' },
-  backCircle: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F5F5F5', justifyContent: 'center', alignItems: 'center' },
-  backArrow: { fontSize: 32, color: '#666', marginTop: -5 },
-  modalTitle: { fontSize: 17, fontWeight: 'bold' },
-  modalBody: { padding: 0 },
-  bigImg: { width: width, height: width },
-  detailName: { fontSize: 22, fontWeight: 'bold', color: '#333' },
-  modalRating: { fontSize: 12, color: '#888', marginVertical: 6 },
-  detailPrice: { fontSize: 24, color: '#1E88E5', fontWeight: 'bold', marginVertical: 8 },
-  divider: { height: 1, backgroundColor: '#EEE', marginVertical: 15 },
-  sizeWrap: { flexDirection: 'row', flexWrap: 'wrap', marginVertical: 10 },
-  sizeBox: { borderWidth: 1, borderColor: '#DDD', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 6, marginRight: 10, marginBottom: 10 },
-  activeSize: { borderColor: '#1E88E5', backgroundColor: '#E3F2FD' },
-  sizeText: { fontSize: 13, color: '#333' },
+  // --- MODAL STYLES ---
+  modalHeader: { height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 15 },
+  backCircle: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#F5F5F5', justifyContent: 'center', alignItems: 'center' },
+  backArrow: { fontSize: 28, color: '#666', marginTop: -4 },
+  modalTitle: { fontSize: 16, fontWeight: 'bold' },
+  bigImg: { width: '100%', height: 280, resizeMode: 'cover' },
+  detailTitle: { fontSize: 20, fontWeight: 'bold', color: '#333' },
+  detailPrice: { fontSize: 22, fontWeight: 'bold', color: '#1E88E5', marginTop: 5 },
+  divider: { height: 1, backgroundColor: '#ECEFF1', marginVertical: 12 },
+  label: { fontSize: 14, fontWeight: 'bold', marginTop: 12, marginBottom: 8, color: '#37474F' },
+  sizeWrap: { flexDirection: 'row', flexWrap: 'wrap' },
+  sizeBox: { padding: 6, borderWidth: 1, borderColor: '#CFD8DC', borderRadius: 6, marginRight: 6, marginBottom: 6, minWidth: 55, alignItems: 'center' },
+  activeSizeBox: { borderColor: '#1E88E5', backgroundColor: '#F0F7FF' },
+  sizeText: { fontSize: 12, color: '#455A64' },
   activeSizeText: { color: '#1E88E5', fontWeight: 'bold' },
-  label: { marginTop: 12, fontWeight: 'bold', fontSize: 16 },
-  descText: { color: '#666', lineHeight: 22 },
-  actionRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 20 },
-  cartBtn: { flex: 1, backgroundColor: '#1E88E5', height: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
-  buyBtn: { flex: 1, backgroundColor: '#FF424E', height: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  zaloBtn: { backgroundColor: '#00BFA5', height: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center', marginTop: 15 },
-  btnText: { color: '#FFF', fontWeight: 'bold' },
+  qtyRow: { flexDirection: 'row', alignItems: 'center' },
+  qtyBtn: { width: 35, height: 35, borderWidth: 1, borderColor: '#CFD8DC', justifyContent: 'center', alignItems: 'center', borderRadius: 6 },
+  qtyBtnText: { fontSize: 18, color: '#455A64' },
+  qtyValue: { width: 45, textAlign: 'center', fontSize: 16, fontWeight: 'bold', color: '#1E88E5' },
+  descriptionText: { fontSize: 13, color: '#546E7A', lineHeight: 20 },
+  actionRow: { flexDirection: 'row', gap: 6, marginTop: 25, justifyContent: 'space-between' },
+  cartBtn: { flex: 1.2, height: 42, borderRadius: 8, borderWidth: 1, borderColor: '#1E88E5', justifyContent: 'center', alignItems: 'center', backgroundColor: '#F0F7FF' },
+  cartBtnText: { color: '#1E88E5', fontWeight: 'bold', fontSize: 10 },
+  buyBtn: { flex: 1, height: 42, borderRadius: 8, backgroundColor: '#1E88E5', justifyContent: 'center', alignItems: 'center' },
+  buyBtnText: { color: '#FFF', fontWeight: 'bold', fontSize: 10 },
+  zaloBtn: { flex: 0.8, height: 42, borderRadius: 8, backgroundColor: '#00BFA5', justifyContent: 'center', alignItems: 'center' },
+  zaloBtnText: { color: '#FFF', fontWeight: 'bold', fontSize: 10 },
 });

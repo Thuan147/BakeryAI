@@ -1,67 +1,120 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { View, Text, Image, StyleSheet } from 'react-native';
+import { Image, StyleSheet, Text } from 'react-native';
 
-// --- 1. IMPORT CÁC MÀN HÌNH ---
+// --- IMPORT CÁC MÀN HÌNH ---
 import HomeScreen from '../screens/HomeScreen';
 import MenuScreen from '../screens/MenuScreen';
-import AccountScreen from '../screens/AccountScreen';
-import AssistantScreen from '../screens/AssistantScreen';
-// Quan trọng: Phải import CartScreen từ thư mục screens để lấy dữ liệu mặc định đã làm
+import ChatScreen from '../screens/ChatScreen';
 import CartScreen from '../screens/CartScreen';
+import ProfileScreen from '../screens/ProfileScreen';
 
-
+// --- IMPORT STORE GIỎ HÀNG ---
+import { useCartStore } from '../store/useCartStore';
 
 const Tab = createBottomTabNavigator();
 
-// --- XÓA HÀM CartScreen() TẠM THỜI Ở ĐÂY ĐỂ TRÁNH TRÙNG LẶP ---
-
 export default function MainTabs() {
+  // Lấy tổng số lượng bánh để hiện Badge đỏ trên icon giỏ hàng
+  const cart = useCartStore((state: any) => state.cart);
+  const totalItems = cart.reduce((sum: number, item: any) => sum + item.quantity, 0);
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: '#1E88E5',
         tabBarInactiveTintColor: '#90A4AE',
-        tabBarStyle: { height: 65, paddingBottom: 10, paddingTop: 5 },
-        tabBarIcon: ({ color }) => {
-          let iconUri;
+        tabBarStyle: styles.tabBar,
+        tabBarLabelStyle: styles.tabBarLabel,
 
-          // CẤU HÌNH BỘ ICON 3D
-          if (route.name === 'Trang chủ') {
+        // Cấu hình Icon dựa trên tên Route (Sử dụng tên tiếng Anh để logic sạch hơn)
+        tabBarIcon: ({ color }) => {
+          let iconUri = '';
+
+          if (route.name === 'Home') {
             iconUri = 'https://cdn-icons-png.flaticon.com/512/1946/1946436.png';
           } else if (route.name === 'Menu') {
             iconUri = 'https://cdn-icons-png.flaticon.com/512/3511/3511406.png';
           } else if (route.name === 'Chatbot') {
             iconUri = 'https://cdn-icons-png.flaticon.com/512/2040/2040946.png';
-          } else if (route.name === 'Giỏ hàng') {
+          } else if (route.name === 'Cart') {
             iconUri = 'https://cdn-icons-png.flaticon.com/512/1170/1170678.png';
-          } else if (route.name === 'Tài khoản') {
+          } else if (route.name === 'Profile') {
             iconUri = 'https://cdn-icons-png.flaticon.com/512/1144/1144760.png';
           }
 
           return (
             <Image
               source={{ uri: iconUri }}
-              style={[
-                styles.tabIcon,
-                { tintColor: color } // Tự động đổi màu xanh khi nhấn
-              ]}
+              style={[styles.tabIcon, { tintColor: color }]}
             />
           );
         },
       })}
     >
-      <Tab.Screen name="Trang chủ" component={HomeScreen} />
-      <Tab.Screen name="Menu" component={MenuScreen} />
-      <Tab.Screen name="Chatbot" component={AssistantScreen} />
-      {/* 2. SỬ DỤNG COMPONENT CART SCREEN ĐÃ IMPORT */}
-      <Tab.Screen name="Giỏ hàng" component={CartScreen} />
-      <Tab.Screen name="Tài khoản" component={AccountScreen} />
+      {/* CẤU TRÚC: name (để lập trình) - options (để hiển thị cho người dùng) */}
+      <Tab.Screen
+        name="Home"
+        component={HomeScreen}
+        options={{ tabBarLabel: 'Trang chủ' }}
+      />
+
+      <Tab.Screen
+        name="Menu"
+        component={MenuScreen}
+        options={{ tabBarLabel: 'Thực đơn' }}
+      />
+
+      <Tab.Screen
+        name="Chatbot"
+        component={ChatScreen}
+        options={{ tabBarLabel: 'Tư vấn AI' }}
+      />
+
+      <Tab.Screen
+        name="Cart" // QUAN TRỌNG: Khớp với navigation.navigate('Cart') ở Home/Menu
+        component={CartScreen}
+        options={{
+          tabBarLabel: 'Giỏ hàng',
+          tabBarBadge: totalItems > 0 ? totalItems : undefined, // Hiện số lượng bánh
+          tabBarBadgeStyle: styles.badgeStyle
+        }}
+      />
+
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{ tabBarLabel: 'Tài khoản' }}
+      />
     </Tab.Navigator>
   );
 }
 
 const styles = StyleSheet.create({
-  tabIcon: { width: 24, height: 24 }, // Kích thước chuẩn
+  tabBar: {
+    height: 70,
+    paddingBottom: 12,
+    paddingTop: 8,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#F0F0F0',
+    elevation: 8, // Tạo bóng đổ nhẹ cho thanh Tab
+  },
+  tabBarLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  tabIcon: {
+    width: 24,
+    height: 24,
+    resizeMode: 'contain',
+  },
+  badgeStyle: {
+    backgroundColor: '#FF424E',
+    color: 'white',
+    fontSize: 10,
+    fontWeight: 'bold',
+    marginTop: -2,
+  }
 });
